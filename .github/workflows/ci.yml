@@ -36,7 +36,20 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Locate project directory
+        run: |
+          if [ -f requirements.txt ]; then
+            echo "PROJECT_DIR=." >> "$GITHUB_ENV"
+          elif [ -f employee-api/requirements.txt ]; then
+            echo "PROJECT_DIR=employee-api" >> "$GITHUB_ENV"
+          else
+            echo "ERROR: requirements.txt not found"
+            find . -name requirements.txt
+            exit 1
+          fi
+
       - name: Install dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
         run: python -m pip install -r requirements.txt
 
       - name: Test failure
@@ -61,9 +74,11 @@ jobs:
 
       - name: Application failure
         if: env.SCENARIO == 'application_failure'
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           python -c "from src.app import app; assert app.test_client().get('/missing').status_code == 200"
 
       - name: Run tests
         if: env.SCENARIO == 'success'
+        working-directory: ${{ env.PROJECT_DIR }}
         run: python -m pytest -v
